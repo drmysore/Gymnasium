@@ -187,22 +187,22 @@ class FilterObservation(
                 raise TypeError(
                     f"All filter keys must be integers for a Tuple space, got {filter_keys}"
                 )
-            if len(set(filter_keys)) != len(filter_keys):
-                raise ValueError(f"Duplicate keys exist, filter_keys: {filter_keys}")
-
-            if any(
-                0 < key and key >= len(env.observation_space) for key in filter_keys
-            ):
-                missing_index = [
-                    key
-                    for key in filter_keys
-                    if 0 < key and key >= len(env.observation_space)
-                ]
+            num_spaces = len(env.observation_space)
+            missing_index = [
+                key for key in filter_keys if not (-num_spaces <= key < num_spaces)
+            ]
+            if missing_index:
                 raise ValueError(
                     "All the `filter_keys` must be included in the length of the observation space.\n"
-                    f"Filter keys: {filter_keys}, length of observation: {len(env.observation_space)}, "
+                    f"Filter keys: {filter_keys}, length of observation: {num_spaces}, "
                     f"missing indexes: {missing_index}"
                 )
+
+            normalized_keys = [
+                key + num_spaces if key < 0 else key for key in filter_keys
+            ]
+            if len(set(normalized_keys)) != len(filter_keys):
+                raise ValueError(f"Duplicate keys exist, filter_keys: {filter_keys}")
 
             new_observation_spaces = spaces.Tuple(
                 env.observation_space[key] for key in filter_keys
